@@ -3,6 +3,7 @@
 import {
   ChevronDown,
   ChevronRight,
+  Download,
   FileText,
   FolderUp,
   Menu,
@@ -32,6 +33,7 @@ import type {
 } from './types';
 import { DEFAULT_SETTINGS } from './types';
 import { summarizeUploads } from '@/lib/upload-summary';
+import { conversationToMarkdown, exportFileName } from '@/lib/export-chat';
 import {
   DESELECTED_KEY,
   deselectedOf,
@@ -662,8 +664,8 @@ export default function Home() {
   const suggestedQuestions = [
     'What are the key concepts in my uploaded materials?',
     'Summarize the main points from my documents',
-    'Help me understand the frameworks discussed',
-    'What are the practical applications mentioned?',
+    'How is the course graded, and what is due when?',
+    'Which frameworks did each session introduce?',
   ];
 
   const searchScope = scopeLabel(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
@@ -676,6 +678,19 @@ export default function Home() {
     setInput('');
     setError(null);
     setExpandedSources(new Set());
+  };
+
+  // Save the conversation, with the documents each answer used, as a Markdown study note.
+  const handleExport = () => {
+    if (messages.length === 0) return;
+    const now = new Date();
+    const blob = new Blob([conversationToMarkdown(messages, now)], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = exportFileName(now);
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const toggleSources = (messageIndex: number) => {
@@ -899,6 +914,14 @@ export default function Home() {
                 )}
               </div>
             </div>
+            <button
+              onClick={handleExport}
+              disabled={messages.length === 0}
+              className="p-2 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Download conversation (Markdown, with sources)"
+            >
+              <Download className="w-5 h-5 text-slate-600" />
+            </button>
             <button
               onClick={handleNewChat}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
